@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>冰立方：用南極的冰抓微中子</title>
+<meta name="description" content="為什麼要用冰、為什麼要用那麼多冰，以及微中子撞上冰之後會產生緲子或電子的機制，附互動模擬。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 像一位耐心的物理老師，先問問題再解釋，語氣清楚不花俏
+   IDEA: 南極冰層的剖面圖，一路往下讀，最深處就是偵測器（模擬）
+   PICTURE: 首屏的冰層剖面插圖：雪面、實驗室、纜線、一顆微中子撞出緲子
+   COLOUR and TYPE: 冰白與冰藍為底，深極地藍做模擬區，緲子紅、時間色階紅→藍；Noto Sans TC
+   LAYOUT: 單欄閱讀為主（最寬 1100px），卡片並排在寬螢幕，手機全部堆疊；模擬區滿版深色帶
+*/
+:root{--bg:#f6fafd;--ink:#14212e;--mute:#4f6275;--card:#ffffff;--line:#d5e3ef;--ice:#1f7fc4;--ice2:#e4f1fb;--deep:#0a1a2b;--mu:#d6283b;--warn:#fff6dc;--warnline:#ecd38c}
+@media(prefers-color-scheme:dark){:root{--bg:#0b131c;--ink:#e3edf6;--mute:#9db0c3;--card:#111d2a;--line:#22364a;--ice:#6cbcf5;--ice2:#13283c;--warn:#2b2412;--warnline:#5c4a1c}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.15;margin:0 0 12px;text-wrap:balance}
+h2{font-size:clamp(25px,3.2vw,34px);line-height:1.25;margin:0 0 6px;text-wrap:balance}
+h3{font-size:20px;line-height:1.4;margin:22px 0 6px}
+p{margin:8px 0}
+.lead{font-size:18px;color:var(--mute);max-width:44em}
+section{padding:clamp(36px,5vw,64px) 0;border-top:1px solid var(--line)}
+.num{display:inline-block;color:var(--ice);font-weight:700;margin-right:8px}
+/* hero */
+.hero{padding:clamp(24px,4vw,48px) 0 20px}
+.heroGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:center}
+@media(max-width:860px){.heroGrid{grid-template-columns:minmax(0,1fr)}}
+.heroPic{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0c2236}
+.heroPic svg{display:block;width:100%;height:auto}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.toc a{flex:none;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+.toc a:hover{border-color:var(--ice)}
+/* blocks */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+@media(max-width:720px){.grid2,.grid4{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h3{margin-top:0}
+.card .k{font-size:14px;color:var(--ice);font-weight:700}
+.key{background:var(--warn);border:1px solid var(--warnline);border-radius:10px;padding:10px 14px;margin:12px 0}
+.calc{background:var(--ice2);border-radius:10px;padding:10px 14px;margin:12px 0;font-variant-numeric:tabular-nums}
+.big{font-size:clamp(28px,4vw,40px);font-weight:700;color:var(--ice);line-height:1.2;font-variant-numeric:tabular-nums}
+.side{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+@media(max-width:860px){.side{grid-template-columns:minmax(0,1fr)}}
+figure{margin:12px 0}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--mute);margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:500}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0 2px 6.5em;position:relative}.stack td::before{content:attr(data-l);position:absolute;left:0;width:6em;color:var(--mute);font-size:14px}}
+.go{margin-top:10px;font:inherit;font-size:15px;color:#fff;background:var(--ice);border:0;border-radius:9px;min-height:44px;padding:8px 14px;cursor:pointer}
+.go:focus-visible,.toc a:focus-visible,.pre button:focus-visible,input:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.icon{width:100%;max-width:220px;height:auto;display:block;margin:6px 0 4px}
+/* mini interactives */
+.mini{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:16px}
+.mini label{display:flex;justify-content:space-between;gap:10px;font-size:16px}
+.mini output{color:var(--ice);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mini input[type=range]{width:100%;accent-color:var(--ice);height:34px}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.pre button{font:inherit;font-size:15px;color:var(--ink);background:var(--ice2);border:1px solid var(--line);border-radius:999px;min-height:40px;padding:6px 14px;cursor:pointer}
+.pre button[aria-pressed=true]{border-color:var(--ice);color:var(--ice);font-weight:700}
+.meter{height:14px;border-radius:7px;background:var(--ice2);overflow:hidden;margin:8px 0 2px}
+.meter i{display:block;height:100%;background:var(--ice);border-radius:7px}
+.note{font-size:14px;color:var(--mute)}
+/* simulation band */
+.simBand{background:#04070c;color:#e6eef7;border-top:0;padding:clamp(32px,4vw,56px) 0}
+.simBand h2{color:#fff}.simBand .lead{color:#9fb2c6}
+.simBand .num{color:#7cc8ff}
+#sim{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;margin-top:16px}
+@media(max-width:900px){#sim{grid-template-columns:minmax(0,1fr)}}
+#sim .stage{position:relative;background:radial-gradient(120% 90% at 50% 18%,#0e1c2e 0%,#05090f 62%,#020407 100%);border:1px solid #1d2a3a;border-radius:14px;overflow:hidden;height:min(82vh,780px);touch-action:none}
+@media(max-width:900px){#sim .stage{height:auto;aspect-ratio:4/5;max-height:78vh}}
+#sim canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#sim .hud{position:absolute;left:12px;top:10px;font-size:14px;color:#97a8bc;pointer-events:none;font-variant-numeric:tabular-nums;line-height:1.45}
+#sim .hud b{color:#e6eef7;font-weight:500;font-size:19px}
+#sim .legend{position:absolute;left:12px;bottom:10px;right:12px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#97a8bc;pointer-events:none}
+#sim .legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#sim .legend i{display:inline-block}
+#sim .bar{width:64px;height:8px;border-radius:4px;background:linear-gradient(90deg,hsl(0 95% 55%),hsl(60 95% 55%),hsl(120 95% 50%),hsl(180 95% 52%),hsl(240 95% 64%))}
+#sim .dash{width:22px;border-top:2px dashed #a9bdd3}
+#sim .red{width:22px;border-top:2px solid #ff4d5e}
+#sim .wave{width:12px;height:12px;border-radius:50%;border:2px solid #7cc8ff}
+#sim .raw .ov{display:none}
+#sim .panel{display:flex;flex-direction:column;gap:14px}
+#sim .box{background:#0b121c;border:1px solid #1d2a3a;border-radius:12px;padding:14px}
+#sim .box h3{font-size:15px;margin:0 0 8px;color:#97a8bc;font-weight:500}
+#sim .seg{display:grid;grid-template-columns:1fr;gap:6px}
+@media(max-width:900px) and (min-width:500px){#sim .seg{grid-template-columns:1fr 1fr}}
+#sim button,#sim select{font:inherit;font-size:16px;color:#e6eef7;background:#122033;border:1px solid #263a52;border-radius:9px;min-height:44px;padding:8px 12px;cursor:pointer;text-align:left}
+#sim button:focus-visible,#sim select:focus-visible,#sim input:focus-visible{outline:2px solid #7cc8ff;outline-offset:2px}
+#sim .seg button[aria-pressed=true]{background:#1b3a5c;border-color:#7cc8ff}
+#sim .seg button small{display:block;color:#97a8bc;font-size:13px;line-height:1.3}
+#sim .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#sim .row>button{flex:1 1 auto;text-align:center}
+#sim input[type=range]{width:100%;accent-color:#7cc8ff;height:34px;margin:2px 0}
+#sim label.t{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+#sim label.t output{font-variant-numeric:tabular-nums;color:#7cc8ff;white-space:nowrap}
+#sim .chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;min-height:40px;cursor:pointer;margin-top:6px;line-height:1.5}
+#sim .chk input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:#7cc8ff}
+#sim .narr{font-size:16px;min-height:7.5em;line-height:1.65}
+#sim .narr b{display:block;color:#7cc8ff;font-size:17px;margin-bottom:2px}
+#sim .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;font-size:13px;color:#97a8bc;line-height:1.35}
+#sim .stats b{display:block;font-size:19px;color:#e6eef7;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.acts{margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:860px){.acts{grid-template-columns:minmax(0,1fr)}}
+.acts div{background:#0b121c;border:1px solid #1d2a3a;border-radius:12px;padding:12px 14px;font-size:15px;color:#c9d6e3}
+.acts b{color:#fff}
+footer{padding:28px 0 40px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+footer a{color:var(--ice);overflow-wrap:anywhere}
+details summary{cursor:pointer;min-height:36px;color:var(--ink)}
+details ul{padding-left:1.2em}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="in heroGrid">
+    <div>
+      <h1>冰立方：用南極的冰抓住「幽靈粒子」</h1>
+      <p class="lead">2026 年諾貝爾物理獎頒給了冰立方微中子天文台的推手 Francis Halzen。這一頁帶你弄懂：為什麼要用冰、為什麼要用那麼多冰，以及微中子撞上冰之後，會留下什麼樣的光。最後可以自己操作模擬。</p>
+      <nav class="toc" aria-label="本頁目錄">
+        <a href="#much">1 為什麼要那麼多冰</a>
+        <a href="#ice">2 為什麼是冰</a>
+        <a href="#light">3 光從哪裡來</a>
+        <a href="#hit">4 微中子撞上冰之後</a>
+        <a href="#simsec">5 動手模擬</a>
+        <a href="#read">6 判讀訊號</a>
+      </nav>
+    </div>
+    <figure class="heroPic" style="margin:0">
+      <svg id="heroSvg" viewBox="0 0 800 470" role="img" aria-label="南極冰層剖面圖：冰立方的感測器纜線埋在 1450 到 2450 公尺深，一顆微中子在冰中撞出緲子"></svg>
+    </figure>
+  </div>
+</header>
+
+<!-- 1 -->
+<section id="much">
+  <div class="in">
+    <h2><span class="num">1</span>為什麼要用那麼多冰？</h2>
+    <p class="lead">因為微中子幾乎不和任何東西作用，而且來自宇宙的高能微中子本來就非常少。</p>
+    <div class="side">
+      <div>
+        <h3>微中子為什麼那麼難抓？</h3>
+        <p>微中子<b>不帶電</b>，所以不受電磁力影響；它是<b>輕子</b>，所以不受強作用影響。剩下的只有<b>弱作用</b>，而弱作用的作用距離非常短。所以每秒有數十億顆微中子穿過你的手，你完全感覺不到。</p>
+        <p>冰立方的感測器本身只是一顆顆玻璃球，微中子要撞的是<b>感測器周圍的冰</b>。冰越多，微中子撞上的機會就越大。</p>
+      </div>
+      <div class="card">
+        <div class="k">有多難？</div>
+        <div class="big">不到百萬分之一</div>
+        <p style="margin-bottom:0">一顆能量 1 TeV 的微中子穿過 1 公里厚的冰，發生作用的機率還不到百萬分之一。一立方公里的冰大約有 <b>9 億噸</b>。</p>
+      </div>
+    </div>
+
+    <div class="mini" id="volBox">
+      <h3 style="margin-top:0">試試看：偵測器要多大？</h3>
+      <p class="note" style="margin-top:0">以冰立方（1 立方公里）每年大約抓到 10 顆高能宇宙微中子為基準，依體積等比例粗估。</p>
+      <div class="pre" id="volPre">
+        <button type="button" data-v="2.301">教室</button>
+        <button type="button" data-v="3.398">游泳池</button>
+        <button type="button" data-v="4.699">超級神岡</button>
+        <button type="button" data-v="9">冰立方</button>
+      </div>
+      <label for="vol">偵測體積 <output id="volOut"></output></label>
+      <input type="range" id="vol" min="2" max="9" step="any" value="2.301">
+      <div class="meter" aria-hidden="true"><i id="volBar"></i></div>
+      <p style="font-size:19px;margin:6px 0 0">每年可抓到的高能宇宙微中子：<b id="volRate" style="color:var(--ice)"></b></p>
+      <p class="note">粗估而已：實際數量還跟微中子的能量、方向和分析方法有關。超級神岡（5 萬噸純水）是為較低能量的微中子設計的，在它擅長的能量範圍表現很好。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="ice">
+  <div class="in">
+    <h2><span class="num">2</span>為什麼是冰？</h2>
+    <p class="lead">感測器只測光。但光要先在某個地方產生，還要能傳到感測器。南極深層的冰同時扮演四個角色。</p>
+    <div class="grid2">
+      <div class="card"><div class="k">角色一</div><h3>讓微中子撞的「靶」</h3><p>微中子需要大量物質才撞得到。南極冰層有好幾公里厚，要多少有多少。</p></div>
+      <div class="card"><div class="k">角色二</div><h3>產生光、傳遞光的透明介質</h3><p>帶電粒子要在折射率夠大的介質裡才會發出足夠的契忍可夫光，光也要能走一百多公尺才到得了感測器。南極深層冰是地球上最透明的固體之一。</p></div>
+      <div class="card"><div class="k">角色三</div><h3>屏蔽和黑暗</h3><p>上方一千多公尺的冰擋掉陽光，也擋掉絕大部分從大氣層落下的宇宙射線緲子。冰裡伸手不見五指，感測器只看得到粒子發的光。</p></div>
+      <div class="card"><div class="k">角色四</div><h3>天然、免費、穩定</h3><p>要人工做出一立方公里的透明偵測器，成本無法想像。冰裡沒有海水的放射性鉀-40 和會發光的生物，感測器凍在冰中也不會被水流沖動。</p></div>
+    </div>
+
+    <div class="side" style="margin-top:22px">
+      <div>
+        <h3>為什麼要埋那麼深？</h3>
+        <p>淺層的冰有很多<b>氣泡</b>，光一碰到氣泡就被散射得亂七八糟。冰立方的前身 AMANDA 一開始裝在大約 800–1000 公尺深，就碰到這個問題。</p>
+        <p>大約 <b>1,400 公尺</b>以下，巨大的壓力把氣泡壓進冰的晶格裡，冰才變得清澈。所以冰立方從 <b>1,450 公尺</b>開始裝感測器，一直到 2,450 公尺，差不多是三座台北 101 疊起來，再往下兩座的深度。</p>
+        <h3>其他材料可以嗎？</h3>
+        <div class="scroll">
+        <table class="stack">
+          <thead><tr><th>材料</th><th>當靶</th><th>透明、會發光</th><th>結果</th></tr></thead>
+          <tbody>
+            <tr><td data-l="材料"><b>空氣</b></td><td data-l="當靶">物質太少</td><td data-l="透明、會發光">折射率只有約 1.0003，光少了好幾百倍</td><td data-l="結果">不行</td></tr>
+            <tr><td data-l="材料"><b>水</b></td><td data-l="當靶">可以</td><td data-l="透明、會發光">可以</td><td data-l="結果">超級神岡（日本礦坑）、KM3NeT（地中海）、Baikal-GVD（貝加爾湖）都用水</td></tr>
+            <tr><td data-l="材料"><b>岩石</b></td><td data-l="當靶">可以，密度約冰的 3 倍</td><td data-l="透明、會發光">不透明，光傳不出來</td><td data-l="結果">只有能跑出岩石的緲子看得到，可當「延伸的靶」</td></tr>
+            <tr><td data-l="材料"><b>南極深冰</b></td><td data-l="當靶">可以，而且量很大</td><td data-l="透明、會發光">極透明</td><td data-l="結果">冰立方</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+      <figure style="margin:0">
+        <svg viewBox="0 0 340 430" role="img" aria-label="深度比較圖：三座台北101疊起來約1524公尺，冰立方感測器在1450到2450公尺">
+          <defs><linearGradient id="g101" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dff0fb"/><stop offset="1" stop-color="#3f7fb3"/></linearGradient></defs>
+          <rect x="0" y="0" width="340" height="430" rx="12" fill="url(#g101)"/>
+          <rect x="0" y="400" width="340" height="30" fill="#6b5d52"/>
+          <text x="12" y="420" font-size="12" fill="#fff">基岩（約 2,800 m）</text>
+          <g fill="#fff" opacity=".7">
+            <circle cx="40" cy="60" r="2"/><circle cx="70" cy="110" r="1.6"/><circle cx="55" cy="160" r="2"/><circle cx="90" cy="70" r="1.5"/><circle cx="35" cy="200" r="1.6"/><circle cx="80" cy="180" r="1.4"/><circle cx="60" cy="30" r="1.8"/><circle cx="95" cy="140" r="1.6"/>
+          </g>
+          <text x="12" y="16" font-size="12" fill="#14212e">0 m 雪面</text>
+          <text x="12" y="186" font-size="11.5" fill="#14212e">↑ 有氣泡</text><text x="12" y="202" font-size="11" fill="#14212e">（1,400 m 以上）</text>
+          <defs><g id="t101" fill="#5b6f84" stroke="#2c3e50" stroke-width=".6">
+            <rect x="136" y="0" width="28" height="12"/><rect x="132" y="12" width="36" height="10"/><rect x="132" y="22" width="36" height="10"/><rect x="132" y="32" width="36" height="10"/><rect x="132" y="42" width="36" height="10"/><rect x="128" y="52" width="44" height="17"/><rect x="147" y="-10" width="6" height="10"/>
+          </g></defs>
+          <use href="#t101" y="20"/><use href="#t101" y="89"/><use href="#t101" y="158"/>
+          <text x="180" y="60" font-size="12" fill="#14212e">台北 101</text>
+          <text x="180" y="75" font-size="11" fill="#14212e">（508 m）× 3</text>
+          <text x="180" y="209" font-size="11.5" fill="#14212e">≈ 1,524 m</text>
+          <rect x="120" y="217" width="190" height="136" fill="rgba(10,26,43,.55)" stroke="#fff" stroke-dasharray="4 3" rx="6"/>
+          <g stroke="#cfe6f7" stroke-width="1" opacity=".9">
+            <line x1="140" y1="221" x2="140" y2="349"/><line x1="170" y1="221" x2="170" y2="349"/><line x1="200" y1="221" x2="200" y2="349"/><line x1="230" y1="221" x2="230" y2="349"/><line x1="260" y1="221" x2="260" y2="349"/><line x1="290" y1="221" x2="290" y2="349"/>
+          </g>
+          <text x="215" y="285" font-size="13" fill="#fff" text-anchor="middle" font-weight="700">冰立方</text>
+          <text x="215" y="302" font-size="11.5" fill="#fff" text-anchor="middle">1,450 – 2,450 m</text>
+          <line x1="6" y1="217" x2="116" y2="217" stroke="#14212e" stroke-dasharray="3 3"/>
+          <line x1="6" y1="353" x2="116" y2="353" stroke="#fff" stroke-dasharray="3 3"/>
+          <text x="12" y="370" font-size="11.5" fill="#fff">2,450 m</text>
+        </svg>
+        <figcaption>深度比較：冰立方最上層的感測器，差不多在三座台北 101 疊起來的深度</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="light">
+  <div class="in">
+    <h2><span class="num">3</span>光從哪裡來：契忍可夫輻射</h2>
+    <p class="lead">冰立方的 5,160 顆感測器測不到微中子，只測得到「光」。這些光是怎麼來的？</p>
+    <div class="side">
+      <div>
+        <p>微中子偶爾撞上冰中的原子核，產生高速的<b>帶電粒子</b>（緲子、電子等）。冰的折射率 n ≈ 1.32，光在冰中的速度只有 c/n ≈ 0.76c；這些粒子的速度幾乎是 c，<b>比光在冰中跑得快</b>，於是發出<b>契忍可夫輻射</b>。</p>
+        <div class="key"><b>注意：</b>粒子沒有超過<b>真空中的光速</b> c，只是超過了<b>光在冰中的速度</b> c/n。</div>
+        <p>光沿著錐面射出，和粒子方向的夾角 θ 滿足 cos θ = 1/(nβ)，在冰中約 <b>41°</b>。道理和<b>音爆</b>、<b>船的尾波</b>一樣：波源跑得比波快，波前就疊成錐面。發出的光以<b>藍光和紫外光</b>為主，剛好南極深冰對藍光特別透明。</p>
+        <h3>感測器記錄什麼？</h3>
+        <p>每顆感測器（DOM）是一顆耐壓玻璃球，裡面有一支約 25 公分的光電倍增管。它只記錄兩件事：<b>光什麼時候到</b>（奈秒等級），以及<b>到了多少光</b>。物理學家用這些紀錄反推是什麼粒子、從哪裡來、帶了多少能量。</p>
+      </div>
+      <figure style="margin:0">
+        <svg viewBox="0 0 460 225" role="img" aria-label="契忍可夫輻射示意圖：緲子沿途往前方41度發光，光的波前疊成錐面">
+          <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5aa9e0"/></marker></defs>
+          <rect width="460" height="225" rx="12" fill="#0c2236"/>
+          <line x1="20" y1="112" x2="380" y2="112" stroke="#ff4d5e" stroke-width="3"/>
+          <circle cx="380" cy="112" r="5" fill="#ff4d5e"/>
+          <text x="390" y="116" fill="#ff8a96" font-size="13">緲子</text>
+          <text x="390" y="132" fill="#ff8a96" font-size="11">速度 ≈ c</text>
+          <line x1="380" y1="112" x2="290" y2="7" stroke="#7cc8ff" stroke-width="2.2"/>
+          <line x1="380" y1="112" x2="290" y2="217" stroke="#7cc8ff" stroke-width="2.2"/>
+          <text x="340" y="36" fill="#7cc8ff" font-size="12.5">光的波前</text>
+          <g stroke="#5aa9e0" stroke-width="1.7" marker-end="url(#ar)">
+            <line x1="120" y1="112" x2="180" y2="60"/><line x1="200" y1="112" x2="260" y2="60"/>
+            <line x1="120" y1="112" x2="180" y2="164"/><line x1="200" y1="112" x2="260" y2="164"/>
+          </g>
+          <path d="M154 112 A34 34 0 0 0 145.7 89.7" fill="none" stroke="#dbe8f3" stroke-width="1"/>
+          <text x="157" y="104" fill="#dbe8f3" font-size="12">θ ≈ 41°</text>
+          <text x="20" y="212" fill="#9fb2c6" font-size="11.5">沿途每一點都往前方 41° 發光</text>
+        </svg>
+        <figcaption>粒子比光在冰中跑得快，光的波前疊成錐面</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="hit">
+  <div class="in">
+    <h2><span class="num">4</span>微中子撞上冰之後</h2>
+    <p class="lead">微中子撞上的其實是冰中核子（質子、中子）裡面的<b>夸克</b>。被撞的核子會碎裂成一團「強子簇射」，接下來的發展要看交換了哪一種粒子。</p>
+
+    <div class="scroll">
+    <table class="stack">
+      <thead><tr><th></th><th>帶電流（交換 W 玻色子）</th><th>中性流（交換 Z 玻色子）</th></tr></thead>
+      <tbody>
+        <tr><td data-l=""><b>微中子的下場</b></td><td data-l="帶電流">「變身」成對應的帶電輕子：ν<sub>μ</sub>→μ⁻、ν<sub>e</sub>→e⁻、ν<sub>τ</sub>→τ⁻</td><td data-l="中性流">撞完還是微中子，帶著部分能量離開，偵測不到</td></tr>
+        <tr><td data-l=""><b>留下的訊號</b></td><td data-l="帶電流">帶電輕子＋強子簇射</td><td data-l="中性流">只有強子簇射</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="calc">夸克層級的例子：<b>ν<sub>μ</sub> ＋ d → μ⁻ ＋ u</b>　電荷檢查：左邊 0 ＋ (−1/3) = −1/3，右邊 (−1) ＋ (＋2/3) = −1/3，<b>守恆</b>。</div>
+
+    <div class="grid4">
+      <div class="card">
+        <div class="k">緲微中子 ν<sub>μ</sub>（帶電流）</div>
+        <h3>變成緲子 → 一條長長的「徑跡」</h3>
+        <svg class="icon" viewBox="0 0 220 70" aria-hidden="true"><line x1="10" y1="12" x2="210" y2="60" stroke="#d6283b" stroke-width="2.5"/><circle cx="30" cy="17" r="7" fill="hsl(0,85%,52%)"/><circle cx="70" cy="26" r="5" fill="hsl(40,90%,50%)"/><circle cx="110" cy="36" r="6" fill="hsl(100,70%,42%)"/><circle cx="150" cy="45" r="5" fill="hsl(170,75%,40%)"/><circle cx="190" cy="55" r="5" fill="hsl(230,75%,58%)"/></svg>
+        <p>緲子的質量約是電子的 <b>207 倍</b>，很難把能量輻射出去，所以能在冰中跑<b>好幾公里</b>，幾乎走直線。它的方向和微中子相差不到 1°，所以<b>方向量得準</b>（約 1°），是指回宇宙源頭的主力。缺點是緲子常常帶著能量跑出偵測器，能量只量到一部分。</p>
+        <button class="go" type="button" data-go="numu">在模擬中看看</button>
+      </div>
+      <div class="card">
+        <div class="k">電微中子 ν<sub>e</sub>（帶電流）</div>
+        <h3>變成電子 → 一團球狀的「簇射」</h3>
+        <svg class="icon" viewBox="0 0 220 70" aria-hidden="true"><circle cx="110" cy="35" r="10" fill="hsl(0,85%,52%)"/><circle cx="84" cy="30" r="6" fill="hsl(50,85%,48%)"/><circle cx="136" cy="40" r="6" fill="hsl(50,85%,48%)"/><circle cx="110" cy="12" r="5" fill="hsl(90,70%,42%)"/><circle cx="110" cy="58" r="5" fill="hsl(90,70%,42%)"/><circle cx="60" cy="38" r="3.5" fill="hsl(180,75%,42%)"/><circle cx="160" cy="28" r="3.5" fill="hsl(200,80%,48%)"/><circle cx="40" cy="25" r="2.5" fill="hsl(230,75%,58%)"/><circle cx="182" cy="48" r="2.5" fill="hsl(230,75%,58%)"/></svg>
+        <p>電子很輕，一進冰就透過<b>制動輻射</b>放出光子，光子再變成電子和正電子……「一變二、二變四」，在大約 <b>10 公尺</b>內爆成一團光。從偵測器的尺度看幾乎是<b>一個點</b>：能量全留在冰裡，<b>能量量得準</b>；方向只能估到約 10°。</p>
+        <button class="go" type="button" data-go="nue">在模擬中看看</button>
+      </div>
+      <div class="card">
+        <div class="k">τ 微中子 ν<sub>τ</sub>（帶電流）</div>
+        <h3>變成 τ 子 → 兩團光的「雙爆」</h3>
+        <svg class="icon" viewBox="0 0 220 70" aria-hidden="true"><line x1="55" y1="30" x2="165" y2="42" stroke="#d6283b" stroke-width="2" stroke-dasharray="4 3"/><circle cx="55" cy="30" r="10" fill="hsl(0,85%,52%)"/><circle cx="32" cy="24" r="5" fill="hsl(35,85%,50%)"/><circle cx="58" cy="54" r="5" fill="hsl(40,85%,50%)"/><circle cx="165" cy="42" r="10" fill="hsl(150,70%,40%)"/><circle cx="190" cy="36" r="5" fill="hsl(195,80%,45%)"/><circle cx="160" cy="16" r="5" fill="hsl(185,75%,42%)"/></svg>
+        <p>作用點先爆出第一團簇射。τ 子壽命極短，但速度接近光速，加上相對論的<b>時間膨脹</b>，能量 1 PeV 的 τ 子大約可以飛 <b>50 公尺</b>才衰變，爆出第二團簇射。能量不夠高時，兩團光疊在一起，看起來就像單一簇射。</p>
+        <button class="go" type="button" data-go="nutau">在模擬中看看</button>
+      </div>
+      <div class="card">
+        <div class="k">三種微中子都會（中性流）</div>
+        <h3>沒有變身 → 比較暗的簇射</h3>
+        <svg class="icon" viewBox="0 0 220 70" aria-hidden="true"><line x1="10" y1="20" x2="210" y2="50" stroke="#8aa0b6" stroke-width="2" stroke-dasharray="5 4"/><circle cx="100" cy="34" r="7" fill="hsl(0,85%,52%)"/><circle cx="80" cy="30" r="4" fill="hsl(60,85%,45%)"/><circle cx="120" cy="40" r="4" fill="hsl(60,85%,45%)"/><circle cx="100" cy="14" r="3" fill="hsl(130,70%,42%)"/><circle cx="100" cy="56" r="3" fill="hsl(150,70%,42%)"/></svg>
+        <p>交換 Z 玻色子時，微中子撞完還是微中子，帶著大部分能量繼續飛走（虛線）。留下的只有核子碎裂的強子簇射，所以比同能量的 ν<sub>e</sub> 事件暗很多。單看一個事件，分不出是哪一種微中子。</p>
+        <button class="go" type="button" data-go="nc">在模擬中看看</button>
+      </div>
+    </div>
+
+    <h3 style="margin-top:34px">深入一點：為什麼緲子跑得遠，電子卻跑不遠？</h3>
+    <div class="side">
+      <div>
+        <p>帶電粒子經過原子核旁邊時，被電場拉偏、減速，同時放出光子，這叫<b>制動輻射</b>。你在高中學過的 <b>X 光管連續光譜</b>就是制動輻射。它的強度和質量的平方成反比：</p>
+        <div class="calc">加速的電荷會輻射，功率 <b>P ∝ a²</b>（拉莫爾公式）<br>原子核的庫侖力 F 差不多，而 a = F/m，所以 <b>P ∝ 1/m²</b><br>電子和緲子電荷相同、質量差 207 倍 → 輻射差 207² ≈ <b>4 萬倍</b></div>
+        <p>所以電子在冰中每走約 <b>39 公分</b>，就以輻射的方式失去約 63% 的能量；緲子則要好幾公里才會停下。緲子也幾乎不轉彎：南極地磁約 5.5×10⁻⁵ T，代入 r = p/(qB)，1 TeV 緲子的半徑約 <b>6 萬公里</b>，比地球還大好幾倍。</p>
+      </div>
+      <div class="mini" style="margin-top:0" id="hBox">
+        <h3 style="margin-top:0">簇射有多長？（海特勒模型）</h3>
+        <p class="note" style="margin-top:0">假設每走 27 公分，粒子就一分為二、能量減半，直到每顆只剩約 80 MeV。</p>
+        <label for="hE">電子能量 <output id="hEOut"></output></label>
+        <input type="range" id="hE" min="1" max="4" step="0.05" value="2">
+        <table style="margin:4px 0">
+          <tr><td>分裂次數</td><td style="text-align:right" id="hN"></td></tr>
+          <tr><td>粒子最多時</td><td style="text-align:right" id="hP"></td></tr>
+          <tr><td>粒子最多的位置</td><td style="text-align:right" id="hL"></td></tr>
+        </table>
+        <p class="note" style="margin-bottom:2px">簇射長度和纜線間距（125 m）比一比：</p>
+        <div class="meter" aria-hidden="true"><i id="hBar"></i></div>
+        <p class="note" style="margin-top:2px">能量變成 10 倍，簇射只長不到 1 公尺，所以在偵測器眼中永遠像一個點。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 simulation -->
+<section id="simsec" class="simBand">
+  <div class="in">
+    <h2><span class="num">5</span>動手模擬：一顆微中子從左上方射入冰立方</h2>
+    <p class="lead">選一種作用方式，看 5,160 顆感測器怎麼依序亮起。拖曳畫面可以旋轉，雙指或滾輪可以縮放。</p>
+    <div id="sim">
+      <div class="stage" id="stage">
+        <canvas id="cv" role="img" aria-label="冰立方偵測器的 3D 事件顯示"></canvas>
+        <div class="hud">t = <b id="tnow">0</b> ns<br><span id="hudnote"></span></div>
+        <div class="legend">
+          <span>早<i class="bar"></i>晚（收到光的時間）</span>
+          <span>圓越大 = 光越多</span>
+          <span class="ov"><i class="dash"></i>微中子（實際看不見）</span>
+          <span class="ov"><i class="red"></i>帶電粒子路徑</span>
+          <span class="ov"><i class="wave"></i>契忍可夫光</span>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="box" aria-live="polite">
+          <h3>現在發生什麼事</h3>
+          <div class="narr" id="narr"></div>
+          <div class="stats">
+            <div><b id="sN">0</b>亮起的感測器</div>
+            <div><b id="sQ">0</b>總光量（光電子）</div>
+            <div><b id="sT">0</b>訊號持續時間</div>
+          </div>
+        </div>
+        <div class="box">
+          <h3>作用方式</h3>
+          <div class="seg" id="modes"></div>
+        </div>
+        <div class="box">
+          <label class="t" for="en"><span id="enLbl">微中子能量</span> <output id="enOut"></output></label>
+          <input type="range" id="en" min="1" max="4" step="0.05" value="2">
+          <label class="t" for="dir" style="margin-top:6px">入射方向</label>
+          <select id="dir" style="width:100%;margin-top:4px">
+            <option value="ul">左上方斜射入（往下）</option>
+            <option value="h">水平射入</option>
+            <option value="up">由下往上（穿過地球）</option>
+          </select>
+        </div>
+        <div class="box">
+          <div class="row"><button id="play" type="button">播放</button><button id="replay" type="button">重播</button><button id="newv" type="button">換作用點</button></div>
+          <label class="t" for="tl" style="margin-top:10px">時間軸 <output id="tlOut"></output></label>
+          <input type="range" id="tl" min="0" max="1000" step="1" value="0">
+          <div class="row"><label for="spd" style="font-size:15px">播放速度</label><select id="spd" style="flex:1"><option value="0.5">慢</option><option value="1.4" selected>中</option><option value="4">快</option></select><button id="resetv" type="button">重設視角</button></div>
+          <label class="chk"><input type="checkbox" id="raw"><span>只看感測器資料（隱藏粒子路徑和光波，這才是實際記錄到的樣子）</span></label>
+          <label class="chk"><input type="checkbox" id="noise" checked><span>顯示雜訊（感測器偶爾隨機產生的訊號）</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="acts">
+      <div><b>活動一：猜猜看</b><br>勾選「只看感測器資料」，換作用點後播放。只看光點，你猜得出是哪一種事件嗎？</div>
+      <div><b>活動二：外層亮不亮？</b><br>比較「ν<sub>μ</sub> 帶電流」和「大氣緲子」：作用之前，偵測器最外層的感測器有沒有亮？</div>
+      <div><b>活動三：雙爆分得開嗎？</b><br>選「ν<sub>τ</sub> 帶電流」，把能量從 10 PeV 慢慢調低。兩團光什麼時候開始疊在一起？</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="read">
+  <div class="in">
+    <h2><span class="num">6</span>判讀訊號：怎麼從光點看出粒子？</h2>
+    <p class="lead">事件顯示圖上，<b>圓越大代表光越多</b>，<b>顏色代表時間</b>（紅色最早，藍色最晚）。灰色的小點是沒收到光的感測器。</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>四步驟認出一顆緲子</h3>
+        <ol style="padding-left:1.2em;margin:0">
+          <li><b>看形狀</b>：亮點排成細長的帶子，貫穿大半個偵測器。</li>
+          <li><b>看顏色</b>：顏色沿著帶子由紅變藍，代表發光源朝一個方向移動，紅色那端是入口。</li>
+          <li><b>算速度</b>：兩端感測器的距離 ÷ 時間差 ≈ 0.3 m/ns，也就是<b>真空光速 c</b>。光在冰中只有約 0.23 m/ns，所以這是一顆接近光速的帶電粒子一路穿過、一路發光。</li>
+          <li><b>看方向</b>：紅色在下、藍色在上，代表粒子由下往上跑。</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>大氣緲子那麼多，怎麼挑出微中子？</h3>
+        <p>即使有一千多公尺的冰擋著，冰立方每抓到 1 顆微中子，還是會看到大約 <b>100 萬顆</b>宇宙射線在大氣中產生的緲子。挑出微中子有兩招：</p>
+        <ul style="padding-left:1.2em;margin:0">
+          <li><b>由下往上</b>：大氣緲子穿不過地球，由下往上的緲子只可能來自穿過地球的微中子。地球就是天然的過濾器。</li>
+          <li><b>從內部開始</b>：大氣緲子從外面進來，最外層先亮；微中子在作用前不發光，所以<b>作用之前外層是暗的</b>。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>動畫裡的紅線和零星亮點是什麼？</h3>
+      <p style="margin-bottom:0"><b>紅線</b>是粒子的路徑。真實事件中，紅線是電腦根據每顆感測器的時間和光量<b>反推出來的</b>，不是感測器直接看到的。<b>零星、散得很開的小亮點</b>多半是<b>雜訊</b>：感測器偶爾會隨機產生訊號，冰中的微量放射性也會造成假訊號，所以單顆亮點不能拿來判斷方向。</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="in">
+    <details>
+      <summary>模擬是怎麼算的？</summary>
+      <ul>
+        <li>偵測器：78 條標準纜線（間距約 125 m，每條 60 顆感測器、間距約 17 m，深度 1,450–2,450 m），加上 8 條較密的 DeepCore 纜線，共 5,160 顆。纜線採近似的六角形排列，不是真實座標。</li>
+        <li>冰的折射率取 1.32（契忍可夫角約 41°），光在冰中以 c/1.35 傳播；有效衰減長度取 50 m。真實冰的性質隨深度變化，還有一層塵埃層，這裡沒有模擬。</li>
+        <li>光量：簇射當作點光源，光量 ∝ E·e<sup>−d/λ</sup>/d²；緲子當作線光源，並加入隨機的能量損失（制動輻射、電子對產生），所以沿途會有特別亮的點。</li>
+        <li>核子碎裂取走 25% 的能量（平均值）；τ 子平均飛行距離約 49 m × (E<sub>τ</sub> / 1 PeV)。散射以隨距離增加的隨機延遲近似；感測器是否亮起用機率判定；雜訊以每顆約 500 Hz 計算。</li>
+        <li>這是教學用的定性模擬，不是冰立方的正式模擬程式；文中的數值多為教學用的近似值。</li>
+      </ul>
+    </details>
+    <p><b>延伸資源</b>：IceCube Masterclass 用真實事件練習判讀 <a href="https://masterclass.icecube.wisc.edu/learn-physics-with-icecube">masterclass.icecube.wisc.edu</a>；諾貝爾官網 2026 物理獎學生版說明 <a href="https://www.nobelprize.org/educational/nobel-prize-lessons/text-for-students-physics-2026/">nobelprize.org</a>。</p>
+  </div>
+</footer>
+
+<script>
+{
+/* ---------- 首屏插圖 ---------- */
+const hs=document.getElementById('heroSvg');
+{
+  const Y=m=>70+m*0.125, out=[];
+  out.push('<defs><linearGradient id="gi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe7f7"/><stop offset=".35" stop-color="#5d9ccb"/><stop offset="1" stop-color="#123a5e"/></linearGradient><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1d33"/><stop offset="1" stop-color="#2d5a82"/></linearGradient></defs>');
+  out.push('<rect width="800" height="70" fill="url(#gs)"/><rect y="66" width="800" height="'+(Y(2800)-66)+'" fill="url(#gi)"/><rect y="'+Y(2800)+'" width="800" height="'+(470-Y(2800))+'" fill="#4e443d"/>');
+  out.push('<rect x="0" y="64" width="800" height="7" fill="#f4f9fd"/>');
+  out.push('<g fill="#e8eef4"><rect x="372" y="44" width="56" height="22"/><rect x="380" y="34" width="16" height="10"/><rect x="404" y="34" width="16" height="10"/></g><text x="436" y="58" font-size="13" fill="#e6f1fa">冰立方實驗室</text>');
+  let s=7;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};
+  for(let k=0;k<70;k++){const m=r()*1350;out.push(`<circle cx="${(r()*800).toFixed(1)}" cy="${Y(m).toFixed(1)}" r="${(1+r()*1.6).toFixed(1)}" fill="#fff" opacity="${(0.25+0.45*(1-m/1400)).toFixed(2)}"/>`)}
+  const V=[318,Y(1700)],D=[600-318,Y(2600)-Y(1700)],DL=Math.hypot(D[0],D[1]),u=[D[0]/DL,D[1]/DL];
+  const xs=[];for(let i=0;i<11;i++)xs.push(200+i*42+(i%2)*10);
+  const dots=[];
+  for(const x of xs){out.push(`<line x1="${x}" y1="71" x2="${x}" y2="${Y(2450)}" stroke="#d9ecf9" stroke-width="1" opacity=".55"/>`);
+    for(let m=1450;m<=2450;m+=62.5){const y=Y(m),px=x-V[0],py=y-V[1],t=px*u[0]+py*u[1],d=Math.abs(px*u[1]-py*u[0]),dv=Math.hypot(px,py);
+      let lit=0,hue=0;if(t>-5&&d<30){lit=(30-d)/30;hue=Math.min(240,Math.max(0,t/DL*240))}if(dv<46){lit=Math.max(lit,(46-dv)/40);hue=Math.min(hue,dv*1.2)}
+      if(lit>0.12)dots.push([x,y,1.6+lit*3.6,hue]);else out.push(`<circle cx="${x}" cy="${y.toFixed(1)}" r="1.8" fill="#e6f2fb" opacity=".7"/>`)}}
+  out.push(`<line x1="${V[0]-210}" y1="${V[1]-170}" x2="${V[0]}" y2="${V[1]}" stroke="#eaf2fa" stroke-width="2" stroke-dasharray="7 6"/>`);
+  out.push(`<line x1="${V[0]}" y1="${V[1]}" x2="${V[0]+u[0]*DL*1.12}" y2="${V[1]+u[1]*DL*1.12}" stroke="#ff4d5e" stroke-width="2.6"/>`);
+  for(const [x,y,rr,h] of dots)out.push(`<circle cx="${x}" cy="${y.toFixed(1)}" r="${(rr*1.7).toFixed(1)}" fill="hsl(${h|0},95%,58%)" opacity=".25"/><circle cx="${x}" cy="${y.toFixed(1)}" r="${rr.toFixed(1)}" fill="hsl(${h|0},95%,58%)"/>`);
+  out.push(`<text x="${V[0]-200}" y="${V[1]-176}" font-size="13" fill="#0b1d33" font-weight="700">ν 微中子（看不見）</text>`);
+  out.push(`<text x="${V[0]+u[0]*DL*1.12-60}" y="${V[1]+u[1]*DL*1.12+18}" font-size="13" fill="#ffd2d7" font-weight="700">μ 緲子</text>`);
+  const lab=(m,t,c)=>out.push(`<line x1="690" y1="${Y(m)}" x2="800" y2="${Y(m)}" stroke="${c}" stroke-dasharray="3 3"/><text x="694" y="${Y(m)-5}" font-size="12.5" fill="${c}">${t}</text>`);
+  lab(1450,'1,450 m','#0b1d33');lab(2450,'2,450 m','#e6f1fa');
+  out.push(`<text x="12" y="${Y(700)}" font-size="12.5" fill="#0b1d33">1,400 m 以上：有氣泡</text>`);
+  out.push(`<text x="12" y="${Y(2800)+22}" font-size="12.5" fill="#efe6dc">基岩（約 2,800 m）</text>`);
+  hs.innerHTML=out.join('');
+}
+
+/* ---------- 偵測器大小 ---------- */
+{
+  const vol=document.getElementById('vol'),pre=document.getElementById('volPre');
+  const fmtV=v=>v>=1e9?'1 立方公里（10 億 m³）':v>=1e4?(v/1e4).toFixed(v<1e5?1:0)+' 萬 m³':Math.round(v).toLocaleString('zh-TW')+' m³';
+  const upd=()=>{const lv=+vol.value,v=10**lv,rate=10*v/1e9;
+    document.getElementById('volOut').textContent=fmtV(v);
+    document.getElementById('volBar').style.width=((lv-2)/7*100).toFixed(1)+'%';
+    let t;if(rate>=1)t='每年約 '+Math.round(rate)+' 顆';else{const y=+(1/rate).toPrecision(2);t='平均每 '+(y>=1e4?(y/1e4).toLocaleString('zh-TW')+' 萬':y.toLocaleString('zh-TW'))+' 年才 1 顆'}
+    document.getElementById('volRate').textContent=t;
+    for(const b of pre.children)b.setAttribute('aria-pressed',Math.abs(+b.dataset.v-lv)<0.03)};
+  vol.addEventListener('input',upd);
+  pre.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vol.value=b.dataset.v;upd()});
+  upd();
+}
+
+/* ---------- 海特勒模型 ---------- */
+{
+  const hE=document.getElementById('hE');
+  const fmtE=E=>E>=1000?(E/1000).toFixed(E<1e4?1:0)+' PeV':Math.round(E)+' TeV';
+  const fmtN=n=>n>=1e8?(n/1e8).toFixed(1)+' 億 顆':n>=1e4?Math.round(n/1e4).toLocaleString('zh-TW')+' 萬 顆':Math.round(n)+' 顆';
+  const upd=()=>{const E=10**(+hE.value),n=Math.log2(E*1e12/8e7),L=n*0.27;
+    document.getElementById('hEOut').textContent=fmtE(E);
+    document.getElementById('hN').textContent='約 '+Math.round(n)+' 次';
+    document.getElementById('hP').textContent='約 '+fmtN(2**n);
+    document.getElementById('hL').textContent='約 '+L.toFixed(1)+' 公尺';
+    document.getElementById('hBar').style.width=Math.min(100,(L*1.8)/125*100).toFixed(1)+'%'};
+  hE.addEventListener('input',upd);upd();
+}
+
+/* ---------- 冰立方模擬 ---------- */
+const $=id=>document.getElementById(id);
+const C=0.299792458,NP=1.32,NG=1.35;
+const TH=Math.acos(1/NP),SINC=Math.sin(TH),TANC=Math.tan(TH),COSC=1/NP;
+const LAM=50,KC=1e5,KT=190,EC=0.74,BMU=3.5e-4,LIN=750;
+const YAW0=-0.55,PITCH0=0.32;
+const norm=a=>{const l=Math.hypot(a[0],a[1],a[2]);return[a[0]/l,a[1]/l,a[2]/l]};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+let seed=1,evSeed=11;
+const rng=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const poisson=m=>{if(m>30)return Math.max(0,Math.round(m+Math.sqrt(-2*Math.log(rng()+1e-12))*Math.cos(6.2832*rng())*Math.sqrt(m)));const L=Math.exp(-m);let k=0,p=1;do{k++;p*=rng()}while(p>L);return k-1};
+
+const DX=[],DY=[],DZ=[],STR=[];
+const addString=(x,y,depths)=>{for(const d of depths){DX.push(x);DY.push(y);DZ.push(1950-d)}STR.push({x,y,zt:1950-depths[0],zb:1950-depths[depths.length-1]})};
+{
+  const S=125,pts=[];
+  for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){const x=S*(i+j/2),y=S*j*Math.sqrt(3)/2;pts.push([x,y,Math.hypot(x,y)+(Math.atan2(y,x)+4)*1e-3])}
+  pts.sort((a,b)=>a[2]-b[2]);
+  for(const [x,y] of pts.slice(0,78)){const ds=[];for(let k=0;k<60;k++)ds.push(1450+k*1000/59);addString(x,y,ds)}
+  const cen=[];for(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3;cen.push([72*Math.cos(a),72*Math.sin(a)])}
+  cen.push([0,144],[0,-144]);
+  for(const [x,y] of cen){const ds=[];for(let k=0;k<10;k++)ds.push(1750+k*11);for(let k=0;k<50;k++)ds.push(2107+k*7);addString(x,y,ds)}
+}
+const N=DX.length;
+
+const MODES=[['numu','ν_μ 帶電流','徑跡（緲子）'],['nue','ν_e 帶電流','簇射（電子）'],['nc','中性流（任一種）','較暗的簇射'],['nutau','ν_τ 帶電流','雙爆（τ 子）'],['atm','對照：大氣緲子','不是微中子']];
+const DIRS={ul:[1,0.35,-0.8],h:[1,0.3,-0.04],up:[0.45,0.25,1]};
+let mode='numu',logE=2,dirKey='ul',u=[1,0,0],e1=[0,1,0],e2=[0,0,1],vtx=[0,0,0];
+let casc=[],trk=null,nuOut=false,hits=[],tStart=0,tEnd=1,tMin=0,tMax=1,T=0,playing=false,need=true,visible=false,started=false;
+
+const dirVec=k=>{const [a,b,c]=DIRS[k],cy=Math.cos(YAW0),sy=Math.sin(YAW0);return norm([a*cy+b*sy,-a*sy+b*cy,c])};
+const defaultVtx=()=>{const d=dirVec(dirKey);vtx=[d[0]*-260,d[1]*-260,d[2]*-260]};
+const Ealong=s=>trk?Math.max((trk.E0+EC)*Math.exp(-BMU*(s-trk.s0))-EC,0):0;
+const fmtE=E=>E>=1000?(E/1000).toFixed(E<1e4?1:0)+' PeV':Math.round(E)+' TeV';
+
+function build(){
+  seed=evSeed;
+  const E=10**logE;
+  u=dirVec(dirKey);
+  const a=Math.abs(u[2])<0.9?[0,0,1]:[1,0,0];e1=norm(cross(u,a));e2=cross(u,e1);
+  casc=[];trk=null;nuOut=false;
+  const add=(s,e,k)=>casc.push({x:vtx[0]+u[0]*s,y:vtx[1]+u[1]*s,z:vtx[2]+u[2]*s,t:s/C,E:e,k,s});
+  if(mode==='numu'){add(0,0.25*E*0.85,'had');trk={s0:0,E0:0.75*E,tau:false}}
+  else if(mode==='nue'){add(0,E,'em')}
+  else if(mode==='nc'){add(0,0.25*E*0.85,'had');nuOut=true}
+  else if(mode==='nutau'){const Et=0.75*E,L=49*Et/1000;add(0,0.25*E*0.85,'had');trk={s0:0,s1:L,E0:Et,tau:true};add(L,0.5*Et,'had2')}
+  else{trk={s0:-1600,E0:E,tau:false}}
+  if(trk&&!trk.tau){
+    trk.s1=trk.s0+Math.log(1+trk.E0/EC)/BMU;
+    let s=Math.max(trk.s0,-900);const sEnd=Math.min(trk.s1,1500);
+    for(;;){s+=-Math.log(rng()+1e-12)*40;if(s>sEnd)break;const Es=Ealong(s);if(Es<0.3)continue;
+      const X=Math.min(30,0.444*Math.pow(rng()+1e-9,-1/1.8));add(s,Es*BMU*40*0.7*X,'loss')}
+  }
+  hits=[];
+  for(let i=0;i<N;i++){
+    const x=DX[i],y=DY[i],z=DZ[i];
+    let Q=0,tf=Infinity,tAny=Infinity,qB=0,dB=0;
+    for(const c of casc){const dx=x-c.x,dy=y-c.y,dz=z-c.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>620)continue;
+      const q=KC*c.E*Math.exp(-d/LAM)/(d*d+100);if(q<0.02)continue;
+      const t=c.t+d*NG/C;Q+=q;if(t<tAny)tAny=t;if(q>0.3&&t<tf)tf=t;if(q>qB){qB=q;dB=d}}
+    if(trk){const px=x-vtx[0],py=y-vtx[1],pz=z-vtx[2],l=px*u[0]+py*u[1]+pz*u[2];
+      const rx=px-l*u[0],ry=py-l*u[1],rz=pz-l*u[2],rho=Math.sqrt(rx*rx+ry*ry+rz*rz),se=l-rho/TANC;
+      if(se>=trk.s0&&se<=trk.s1&&rho<450){const de=rho/SINC,f=trk.tau?1:1+0.3*Ealong(se)/EC;
+        const q=KT*f*Math.exp(-de/LAM)/Math.sqrt(de+1);
+        if(q>0.02){const t=se/C+de*NG/C;Q+=q;if(t<tAny)tAny=t;if(q>0.3&&t<tf)tf=t;if(q>qB){qB=q;dB=de}}}}
+    if(Q<0.02||rng()>1-Math.exp(-Q))continue;
+    if(tf===Infinity)tf=tAny;
+    const delay=-Math.log(rng()+1e-12)*0.25*dB/(1+Math.log10(1+Q))+(rng()-0.5)*4;
+    hits.push({i,t:tf+Math.max(0,delay),q:Math.max(1,Q),n:false});
+  }
+  tMin=Infinity;tMax=-Infinity;for(const h of hits){if(h.t<tMin)tMin=h.t;if(h.t>tMax)tMax=h.t}
+  if(!hits.length){tMin=0;tMax=500}
+  tStart=-LIN/C;tEnd=Math.min(Math.max(tMax+250,500),9000);
+  const win=tEnd-tStart,nn=poisson(N*500e-9*win);
+  for(let k=0;k<nn;k++)hits.push({i:Math.floor(rng()*N),t:tStart+rng()*win,q:1,n:true});
+  hits.sort((a,b)=>a.t-b.t);
+  need=true;
+}
+
+const cv=$('cv'),ctx=cv.getContext('2d');
+let W=1,H=1,yaw=YAW0,pitch=PITCH0,zoom=1,cy_=1,sy_=0,cp_=1,sp_=0,FOC=1,DIST=1;
+const PX=new Float32Array(N),PY=new Float32Array(N),PD=new Float32Array(N),PF=new Float32Array(N);
+const resize=()=>{const r=cv.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);W=Math.max(1,r.width);H=Math.max(1,r.height);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);need=true};
+const ro=new ResizeObserver(resize);ro.observe($('stage'));
+const P3=(x,y,z)=>{const X=x*cy_-y*sy_,Y=x*sy_+y*cy_,Yd=Y*cp_-z*sp_,Zu=z*cp_+Y*sp_,d=DIST+Yd,f=FOC/d;return[W/2+X*f,H*0.5-Zu*f,d,f]};
+const Pv=s=>P3(vtx[0]+u[0]*s,vtx[1]+u[1]*s,vtx[2]+u[2]*s);
+const colT=t=>{const k=Math.min(1,Math.max(0,(t-tMin)/Math.max(1,tMax-tMin)));return`hsl(${Math.round(k*240)} 95% ${55+k*8}%)`};
+
+function label(p,txt){
+  const fs=Math.round(13*Math.max(0.95,Math.min(1.2,Math.min(W,H)/620)));
+  ctx.font=`500 ${fs}px "Noto Sans TC","PingFang TC",sans-serif`;
+  const w=ctx.measureText(txt).width+12,h=fs+8;
+  const x=Math.min(Math.max(p[0]+10,4),W-w-4),y=Math.min(Math.max(p[1]-h-8,4),H-h-4);
+  ctx.fillStyle='rgba(4,8,14,0.78)';ctx.fillRect(x,y,w,h);
+  ctx.fillStyle='#e6eef7';ctx.fillText(txt,x+6,y+fs+1);
+}
+function ring(cx,cyy,cz,R){ctx.beginPath();for(let k=0;k<=28;k++){const a=k/28*6.2832,c=Math.cos(a)*R,s=Math.sin(a)*R;const p=P3(cx+e1[0]*c+e2[0]*s,cyy+e1[1]*c+e2[1]*s,cz+e1[2]*c+e2[2]*s);k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}}
+function drawWaves(){
+  let Emax=1e-9;for(const c of casc)if(c.E>Emax)Emax=c.E;
+  for(const c of casc){
+    if(c.k==='loss'&&c.E<0.08*Emax)continue;
+    const dt=T-c.t;if(dt<0)continue;
+    const R=dt*C/NG,vis=Math.min(1,0.3+0.7*Math.log10(1+c.E)/4)*Math.exp(-R/260);if(vis<0.02)continue;
+    const p=P3(c.x,c.y,c.z),r=Math.max(1,R*p[3]);
+    const g=ctx.createRadialGradient(p[0],p[1],r*0.55,p[0],p[1],r);
+    g.addColorStop(0,'rgba(124,200,255,0)');g.addColorStop(1,`rgba(124,200,255,${0.32*vis})`);
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1],r,0,6.2832);ctx.fill();
+    ctx.strokeStyle=`rgba(165,218,255,${0.7*vis})`;ctx.lineWidth=1.2;ctx.stroke();
+  }
+  if(trk){const sh=Math.min(T*C,trk.s1),sLo=Math.max(trk.s0,-LIN);
+    if(sh>sLo){ctx.lineWidth=1.1;for(let k=1;k<=7;k++){const se=sh-k*90;if(se<sLo)break;
+      const D=(T-se/C)*C/NP,al=0.5*Math.exp(-D/240)*(trk.tau?0.5:1);if(al<0.03)continue;
+      const al2=se+D*COSC;ring(vtx[0]+u[0]*al2,vtx[1]+u[1]*al2,vtx[2]+u[2]*al2,D*SINC);
+      ctx.strokeStyle=`rgba(124,200,255,${al})`;ctx.stroke()}}}
+}
+function drawLines(){
+  if(mode!=='atm'){
+    const sEnd=nuOut?Math.min(T*C,1600):Math.min(T*C,0);
+    if(sEnd>-LIN){const a=Pv(-LIN),b=Pv(sEnd);ctx.setLineDash([7,6]);ctx.strokeStyle='rgba(175,195,220,0.85)';ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.setLineDash([]);
+      if(T<0)label(b,'ν 微中子（看不見）');else if(nuOut&&T*C<1100)label(b,'ν 帶著能量離開')}
+    if(T>=0){const p=Pv(0);ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(p[0]-7,p[1]);ctx.lineTo(p[0]+7,p[1]);ctx.moveTo(p[0],p[1]-7);ctx.lineTo(p[0],p[1]+7);ctx.stroke();
+      if(T<700&&!(trk&&T*C<trk.s1&&T*C>60))label(p,'作用點')}
+  }
+  if(trk){const sh=Math.min(T*C,trk.s1,1700),s0=Math.max(trk.s0,-LIN);
+    if(sh>s0){const a=Pv(s0),b=Pv(sh);ctx.strokeStyle='#ff4d5e';ctx.lineWidth=2.3;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+      if(T*C<trk.s1&&T*C<1700){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b[0],b[1],3.2,0,6.2832);ctx.fill();label(b,trk.tau?'τ 子':'μ 緲子')}}
+    if(trk.tau&&T>=trk.s1/C&&T<trk.s1/C+900)label(Pv(trk.s1),'τ 衰變 → 第二團簇射');
+  }
+}
+function draw(){
+  cy_=Math.cos(yaw);sy_=Math.sin(yaw);cp_=Math.cos(pitch);sp_=Math.sin(pitch);DIST=2700/zoom;FOC=Math.min(W,H*0.9)*1.55;
+  for(let i=0;i<N;i++){const p=P3(DX[i],DY[i],DZ[i]);PX[i]=p[0];PY[i]=p[1];PD[i]=p[2];PF[i]=p[3]}
+  ctx.clearRect(0,0,W,H);
+  const fRef=FOC/DIST,ui=Math.min(W,H)/620,raw=$('raw').checked,showN=$('noise').checked;
+  ctx.lineWidth=1;ctx.strokeStyle='rgba(170,200,230,0.15)';ctx.beginPath();
+  for(const s of STR){const a=P3(s.x,s.y,s.zt),b=P3(s.x,s.y,s.zb);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])}ctx.stroke();
+  ctx.fillStyle='rgba(200,222,245,0.3)';
+  for(let i=0;i<N;i++){const r=Math.max(0.8,1.15*PF[i]/fRef*ui);ctx.fillRect(PX[i]-r/2,PY[i]-r/2,r,r)}
+  if(!raw)drawWaves();
+  const vis=[];for(const h of hits){if(h.t>T)break;if(h.n&&!showN)continue;vis.push(h)}
+  vis.sort((a,b)=>PD[b.i]-PD[a.i]);
+  for(const h of vis){const i=h.i,sc=PF[i]/fRef*ui;let r=h.n?1.8*sc:Math.min(10,1.5+1.8*Math.log10(1+h.q))*sc;
+    const age=T-h.t;if(age<60)r*=1+0.6*(1-age/60);
+    ctx.fillStyle=colT(h.t);ctx.globalAlpha=0.18;ctx.beginPath();ctx.arc(PX[i],PY[i],r*1.6,0,6.2832);ctx.fill();
+    ctx.globalAlpha=1;ctx.beginPath();ctx.arc(PX[i],PY[i],r,0,6.2832);ctx.fill()}
+  if(!raw)drawLines();
+}
+
+function narrative(){
+  const up=dirKey==='up'?'這顆微中子是從北半球穿過整個地球過來的。':'';
+  const s1=['① 微中子進入冰層','微中子不帶電，穿過冰的時候不發光。注意看：作用之前，偵測器外層的感測器都沒有亮（零星的小點是雜訊）。'+up];
+  const s2=['② 撞上夸克','微中子在作用點撞上冰中核子裡的一顆夸克，交換一顆 W 玻色子（帶電流）。'];
+  if(mode==='atm'){
+    if(T<tMin)return['① 大氣緲子來了','宇宙射線在大氣中產生的緲子，從上方的冰層一路往下穿，還沒碰到偵測器。'];
+    if(T<tMin+400)return['② 一進來就發光','緲子一進入偵測器範圍，最外層的感測器就最先亮起（紅色在邊緣）。'];
+    if(T<tMax)return['③ 穿越整個偵測器','緲子一路發光穿過偵測器，留下一條長長的徑跡。'];
+    return['④ 判讀','徑跡從偵測器外面就開始，而且由上往下 → 這是大氣緲子，不是微中子。對照「ν_μ 帶電流」：那裡外層在作用之前是暗的。每抓到一顆微中子，大約就有一百萬顆這種緲子。'];
+  }
+  if(T<0)return s1;
+  if(T<70)return mode==='nc'?['② 撞上夸克','微中子在作用點撞上冰中核子裡的一顆夸克，這次交換的是 Z 玻色子（中性流）。']:s2;
+  if(mode==='numu'){
+    if(T<250)return['③ 變身成緲子','ν_μ 變成緲子 μ⁻（帶走約 75% 的能量），核子碎成強子簇射，所以作用點附近先亮起一大團。'];
+    if(T<tMax)return['④ 緲子沿途發光','緲子以接近光速往前衝，比光在冰中還快，拖著約 41° 的契忍可夫光錐。感測器沿著路徑依序亮起，顏色從紅變綠再變藍。'];
+    return['⑤ 判讀','徑跡從偵測器內部開始，而且作用前外層沒亮 → 這是微中子造成的「起始徑跡」事件。緲子還會再跑好幾公里，方向可以重建到 1° 左右。'];
+  }
+  if(mode==='nue'){
+    if(T<200)return['③ 變身成電子','ν_e 變成電子 e⁻。電子在幾公尺內就引發電磁簇射，加上強子簇射，整團能量集中在一個點。'];
+    if(T<tMax)return['④ 光向四周擴散','光從作用點像吹氣球一樣往外擴散，感測器呈球狀亮起：中心先亮（紅），外圍後亮（藍）。'];
+    return['⑤ 判讀','球狀、沒有徑跡 → 簇射事件。能量幾乎全部留在冰裡，所以能量量得準；但方向只能估到約 10°。'];
+  }
+  if(mode==='nc'){
+    if(T<200)return['③ 微中子沒有變身','微中子撞完還是微中子，帶著大部分能量繼續前進（虛線）。留下的只有核子碎裂的強子簇射。'];
+    if(T<tMax)return['④ 比較暗的簇射','光一樣從一點往外擴散，但只有約四分之一的能量變成光，亮起的感測器比同能量的 ν_e 帶電流少很多。'];
+    return['⑤ 判讀','看起來是簇射，但量到的能量只是一部分。三種微中子都會發生中性流，單看這個事件分不出是哪一種。'];
+  }
+  const L=trk.s1,far=L>=30;
+  if(T<L/C)return['③ 變身成 τ 子','ν_τ 變成 τ 子，作用點先爆出第一團強子簇射。τ 子壽命極短，但速度接近光速，加上時間膨脹，可以飛一段距離。'];
+  if(T<tMax)return far?['④ τ 子衰變',`τ 子飛了約 ${Math.round(L)} 公尺後衰變，爆出第二團簇射。看顏色：第一團附近先亮（偏紅），第二團附近後亮（偏綠）。`]:['④ τ 子衰變',`τ 子只飛了約 ${L.toFixed(L<10?1:0)} 公尺就衰變，兩團光幾乎疊在一起。把能量調到 1 PeV 以上再試試。`];
+  return far?['⑤ 判讀','兩團光，中間連著一小段 → 「雙爆」。這是 ν_τ 的招牌訊號，能量要夠高（PeV 等級）才分得開。']:['⑤ 判讀','兩團光距離太近，看起來就像單一簇射，很難和 ν_e 事件區分。'];
+}
+
+let lastNarr='';
+const fmtQ=q=>q>=1e4?(q/1e4).toFixed(q>=1e6?0:1)+' 萬':Math.round(q).toLocaleString('zh-TW');
+const fmtT=t=>Math.abs(t)>=1000?(t/1000).toFixed(2)+' μs':Math.round(t)+' ns';
+function updUI(){
+  $('tnow').textContent=Math.round(T).toLocaleString('zh-TW');
+  $('tlOut').textContent=T<0?`作用前 ${fmtT(-T)}`:`作用後 ${fmtT(T)}`;
+  if(document.activeElement!==$('tl'))$('tl').value=Math.round((T-tStart)/(tEnd-tStart)*1000);
+  const showN=$('noise').checked;let n=0,nn=0,q=0,a=Infinity,b=-Infinity;
+  for(const h of hits){if(h.t>T)break;if(h.n){if(showN)nn++;continue}n++;q+=h.q;if(h.t<a)a=h.t;if(h.t>b)b=h.t}
+  $('sN').textContent=(n+nn).toLocaleString('zh-TW');$('sQ').textContent=fmtQ(q);$('sT').textContent=n>1?fmtT(b-a):'—';
+  const [h,t]=narrative(),k=h+t;if(k!==lastNarr){lastNarr=k;$('narr').textContent='';const bb=document.createElement('b');bb.textContent=h;$('narr').append(bb,document.createTextNode(t))}
+}
+const updPlay=()=>{$('play').textContent=playing?'暫停':'播放'};
+const restart=()=>{T=tStart;playing=true;started=true;updPlay();need=true};
+function setHud(){const m=MODES.find(x=>x[0]===mode);$('hudnote').textContent=`${m[1]} · ${mode==='atm'?'緲子 ':''}${fmtE(10**logE)}`;$('enOut').textContent=fmtE(10**logE);$('enLbl').textContent=mode==='atm'?'緲子能量':'微中子能量'}
+const segs=$('modes');
+segs.innerHTML=MODES.map(m=>`<button type="button" data-m="${m[0]}" aria-pressed="${m[0]===mode}">${m[1]}<small>${m[2]}</small></button>`).join('');
+function setMode(m){mode=m;
+  for(const x of segs.children)x.setAttribute('aria-pressed',x.dataset.m===mode);
+  if(mode==='nutau'&&logE<3.3){logE=3.8;$('en').value=logE}
+  if(mode==='atm'&&logE>1.5){logE=1;$('en').value=logE}
+  $('dir').options[2].disabled=mode==='atm';
+  if(mode==='atm'&&dirKey==='up'){dirKey='ul';$('dir').value='ul';defaultVtx()}
+  setHud();build();restart()}
+segs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+for(const g of document.querySelectorAll('[data-go]'))g.addEventListener('click',()=>{setMode(g.dataset.go);$('simsec').scrollIntoView()});
+$('en').addEventListener('input',e=>{logE=+e.target.value;setHud();build();T=tEnd;playing=false;started=true;updPlay();need=true});
+$('dir').addEventListener('change',e=>{dirKey=e.target.value;defaultVtx();build();restart()});
+$('play').addEventListener('click',()=>{if(!playing&&T>=tEnd)T=tStart;playing=!playing;started=true;updPlay()});
+$('replay').addEventListener('click',restart);
+$('newv').addEventListener('click',()=>{evSeed+=7;seed=evSeed*13+5;const r=350*Math.sqrt(rng()),a=6.2832*rng();vtx=[r*Math.cos(a),r*Math.sin(a),(rng()*2-1)*330];build();restart()});
+$('tl').addEventListener('input',e=>{T=tStart+(+e.target.value)/1000*(tEnd-tStart);playing=false;started=true;updPlay();need=true});
+$('resetv').addEventListener('click',()=>{yaw=YAW0;pitch=PITCH0;zoom=1;need=true});
+$('raw').addEventListener('change',e=>{$('stage').classList.toggle('raw',e.target.checked);need=true});
+$('noise').addEventListener('change',()=>{need=true});
+
+const ptr=new Map();let pinch0=0,zoom0=1;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===2){const [a,b]=[...ptr.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);zoom0=zoom}});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const p=ptr.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptr.size===1){yaw-=dx*0.008;pitch=Math.max(-1.2,Math.min(1.35,pitch+dy*0.006));need=true}
+  else if(ptr.size===2&&pinch0>0){const [a,b]=[...ptr.values()];zoom=Math.max(0.6,Math.min(3,zoom0*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0));need=true}});
+const pup=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch0=0};
+cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(0.6,Math.min(3,zoom*Math.exp(-e.deltaY*0.001)));need=true},{passive:false});
+
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io=new IntersectionObserver(es=>{for(const en of es){visible=en.isIntersecting;
+  if(visible&&!started){started=true;if(reduce){T=tEnd}else{T=tStart;playing=true}updPlay()}need=true}},{threshold:0.25});
+io.observe($('stage'));
+
+let last=performance.now();
+function loop(now){const dt=Math.min(50,now-last);last=now;
+  if(playing&&visible){T+=dt*(+$('spd').value);if(T>=tEnd){T=tEnd;playing=false;updPlay()}need=true}
+  if(need&&visible){need=false;draw();updUI()}
+  requestAnimationFrame(loop)}
+
+defaultVtx();setHud();build();T=tStart;updPlay();updUI();resize();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
